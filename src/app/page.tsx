@@ -47,10 +47,12 @@ export default function Home() {
             </div>
           </a>
 
-          <div className="hidden items-center gap-9 text-sm font-medium text-gray-600 md:flex">
+          <div className="hidden items-center gap-5 text-sm font-medium text-gray-600 xl:flex">
             <a href="/" className="text-[#B91C1C]">Home</a>
             <a href="/search" className="transition hover:text-[#B91C1C]">Find Donors</a>
             <a href="/donation-requests" className="transition hover:text-[#B91C1C]">Blood Requests</a>
+            <a href="/funding" className="transition hover:text-[#B91C1C]">Funding</a>
+            <a href="/chatbot" className="transition hover:text-[#B91C1C]">AI Assistant</a>
             <a href="#how-it-works" className="transition hover:text-[#B91C1C]">How It Works</a>
             <a href="#about" className="transition hover:text-[#B91C1C]">About Us</a>
           </div>
@@ -345,6 +347,8 @@ export default function Home() {
             <div className="mt-4 flex flex-col gap-3 text-sm text-gray-500">
               <a href="/search" className="hover:text-[#B91C1C]">Find Donors</a>
               <a href="/donation-requests" className="hover:text-[#B91C1C]">Blood Requests</a>
+              <a href="/funding" className="hover:text-[#B91C1C]">Funding</a>
+              <a href="/chatbot" className="hover:text-[#B91C1C]">AI Assistant</a>
               <a href="/register" className="hover:text-[#B91C1C]">Become a Donor</a>
             </div>
           </div>
