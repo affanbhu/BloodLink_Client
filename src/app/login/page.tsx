@@ -1,17 +1,50 @@
+
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 
 export default function LoginPage() {
+  const router = useRouter();
+
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setMessage(
-      "Login form is ready. Authentication will be connected after the backend is configured."
-    );
+    setMessage("");
+    setLoading(true);
+
+    const formData = new FormData(event.currentTarget);
+
+    const email = String(formData.get("email") || "");
+    const password = String(formData.get("password") || "");
+
+    try {
+      const { error } = await authClient.signIn.email({
+        email,
+        password,
+      });
+
+      if (error) {
+        setMessage(error.message || "Invalid email or password.");
+        return;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong during login."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -51,6 +84,7 @@ export default function LoginPage() {
               >
                 Email address
               </label>
+
               <input
                 id="email"
                 name="email"
@@ -63,14 +97,12 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <div className="mb-2 flex items-center justify-between">
-                <label
-                  htmlFor="password"
-                  className="block text-sm font-semibold text-gray-700"
-                >
-                  Password
-                </label>
-              </div>
+              <label
+                htmlFor="password"
+                className="mb-2 block text-sm font-semibold text-gray-700"
+              >
+                Password
+              </label>
 
               <div className="relative">
                 <input
@@ -95,7 +127,7 @@ export default function LoginPage() {
 
             {message && (
               <div
-                role="status"
+                role="alert"
                 className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
               >
                 {message}
@@ -104,9 +136,10 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              className="w-full rounded-lg bg-[#991b1b] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#7f1d1d] focus:outline-none focus:ring-4 focus:ring-red-100"
+              disabled={loading}
+              className="w-full rounded-lg bg-[#991b1b] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#7f1d1d] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-4 focus:ring-red-100"
             >
-              Sign in
+              {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
 

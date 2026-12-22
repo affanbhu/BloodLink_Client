@@ -1,7 +1,10 @@
+
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { authClient } from "@/lib/auth-client";
 
 const bloodGroups = [
   "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
@@ -26,11 +29,14 @@ const districts = [
 ];
 
 export default function RegisterPage() {
+  const router = useRouter();
+
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
 
@@ -44,9 +50,44 @@ export default function RegisterPage() {
       return;
     }
 
-    setMessage(
-      "Your registration form is valid. Account creation will be connected after the backend database is ready."
-    );
+    const formData = new FormData(event.currentTarget);
+
+    const name = String(formData.get("name") || "");
+    const email = String(formData.get("email") || "");
+    const avatar = String(formData.get("avatar") || "");
+    const bloodGroup = String(formData.get("bloodGroup") || "");
+    const district = String(formData.get("district") || "");
+    const upazila = String(formData.get("upazila") || "");
+
+    setLoading(true);
+
+    try {
+      const { error } = await authClient.signUp.email({
+        name,
+        email,
+        password,
+        image: avatar,
+        bloodGroup,
+        district,
+        upazila,
+      } as Parameters<typeof authClient.signUp.email>[0]);
+
+      if (error) {
+        setMessage(error.message || "Registration failed. Please try again.");
+        return;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong during registration."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -216,7 +257,7 @@ export default function RegisterPage() {
 
             {message && (
               <div
-                role="status"
+                role="alert"
                 className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
               >
                 {message}
@@ -225,9 +266,10 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              className="w-full rounded-lg bg-[#991b1b] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#7f1d1d] focus:outline-none focus:ring-4 focus:ring-red-100"
+              disabled={loading}
+              className="w-full rounded-lg bg-[#991b1b] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#7f1d1d] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-4 focus:ring-red-100"
             >
-              Create account
+              {loading ? "Creating account..." : "Create account"}
             </button>
           </form>
 
