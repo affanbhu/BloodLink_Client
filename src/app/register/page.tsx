@@ -28,6 +28,12 @@ const districts = [
   "Sylhet", "Tangail", "Thakurgaon",
 ];
 
+const inputClass =
+  "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-900 placeholder:text-gray-500 outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100";
+
+const selectClass =
+  "w-full cursor-pointer rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-900 outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100";
+
 export default function RegisterPage() {
   const router = useRouter();
 
@@ -131,7 +137,7 @@ export default function RegisterPage() {
                   type="text"
                   required
                   placeholder="Enter your full name"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                  className={inputClass}
                 />
               </div>
 
@@ -145,7 +151,7 @@ export default function RegisterPage() {
                   type="email"
                   required
                   placeholder="you@example.com"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                  className={inputClass}
                 />
               </div>
             </div>
@@ -160,9 +166,9 @@ export default function RegisterPage() {
                 type="url"
                 required
                 placeholder="Paste your ImageBB image URL"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                className={inputClass}
               />
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-gray-600">
                 Upload your image to ImageBB and paste its direct image URL here.
               </p>
             </div>
@@ -176,11 +182,15 @@ export default function RegisterPage() {
                 name="bloodGroup"
                 required
                 defaultValue=""
-                className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm outline-none focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                className={selectClass}
               >
-                <option value="" disabled>Select your blood group</option>
+                <option value="" disabled className="text-gray-500">
+                  Select your blood group
+                </option>
                 {bloodGroups.map((group) => (
-                  <option key={group} value={group}>{group}</option>
+                  <option key={group} value={group} className="text-gray-900">
+                    {group}
+                  </option>
                 ))}
               </select>
             </div>
@@ -195,11 +205,15 @@ export default function RegisterPage() {
                   name="district"
                   required
                   defaultValue=""
-                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm outline-none focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                  className={selectClass}
                 >
-                  <option value="" disabled>Select district</option>
+                  <option value="" disabled className="text-gray-500">
+                    Select district
+                  </option>
                   {districts.map((district) => (
-                    <option key={district} value={district}>{district}</option>
+                    <option key={district} value={district} className="text-gray-900">
+                      {district}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -214,7 +228,7 @@ export default function RegisterPage() {
                   type="text"
                   required
                   placeholder="Enter your upazila"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                  className={inputClass}
                 />
               </div>
             </div>
@@ -233,7 +247,7 @@ export default function RegisterPage() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="At least 8 characters"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                  className={inputClass}
                 />
               </div>
 
@@ -250,7 +264,7 @@ export default function RegisterPage() {
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
                   placeholder="Enter password again"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                  className={inputClass}
                 />
               </div>
             </div>
@@ -281,7 +295,7 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        <p className="mt-6 text-center text-xs text-gray-400">
+        <p className="mt-6 text-center text-xs text-gray-500">
           BloodLink — Connecting donors. Saving lives.
         </p>
       </div>
