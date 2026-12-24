@@ -1,36 +1,123 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BloodLink – Blood Donation Platform
 
-## Getting Started
+BloodLink is a web-based blood donation platform designed to connect blood donors with people who urgently need blood. It provides tools for donor discovery, donation request management, user management, and blood donation information.
 
-First, run the development server:
+## Live Website
+
+https://blood-link-client-qxk3.vercel.app
+
+## GitHub Repository
+
+https://github.com/affanbhu/BloodLink_Client
+
+## Main Features
+
+- User registration and login with Better Auth
+- Role-based dashboards for donors, volunteers, and administrators
+- Donor profile management
+- Search donors by blood group, district, and upazila
+- Create, view, edit, and delete donation requests
+- Accept pending donation requests
+- Track donation request statuses
+- Admin dashboard with statistics
+- Admin user management and account status controls
+- Volunteer dashboard
+- Funding page interface
+- Blood donation information chatbot
+- Responsive user interface
+
+## Technologies and NPM Packages
+
+### Dependencies
+- `next` – Next.js framework
+- `react` – User interface library
+- `react-dom` – React rendering
+- `better-auth` – Authentication
+
+### Development Dependencies
+- `@tailwindcss/turbopack` – Tailwind integration
+- `tailwindcss` – Styling
+- `typescript` – TypeScript support
+- `eslint` – Code linting
+- `eslint-config-next` – Next.js lint configuration
+- `@types/node` – Node.js types
+- `@types/react` – React types
+- `@types/react-dom` – React DOM types
+
+## Technologies Used
+
+- Next.js 16.5.3
+- React 19.3.1
+- TypeScript
+- Tailwind CSS 4.3.3
+- Better Auth 1.7.31
+- ESLint 10
+
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/affanbhu/BloodLink_Client.git
+cd BloodLink_Client
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Create a `.env.local` file in the project root:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5001
+```
+
+Configure this URL with your deployed backend address when deploying.
+
+## Available Scripts
+
+Start development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Build the application:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Start production server:
 
-## Learn More
+```bash
+npm start
+```
 
-To learn more about Next.js, take a look at the following resources:
+Run ESLint:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run lint
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Backend
 
-## Deploy on Vercel
+The backend is built with Express.js, TypeScript, MongoDB, and Better Auth.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Backend repository:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+https://github.com/affanbhu/BloodLink_Server
+
+## Environment Variables
+
+The frontend uses:
+
+- `NEXT_PUBLIC_API_URL` – Backend API base URL
+
+Never commit environment files containing private credentials.
+
+## Project Purpose
+
+BloodLink aims to make blood donor discovery and donation request management more accessible, organized, and efficient.
