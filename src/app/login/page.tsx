@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -19,7 +18,6 @@ export default function LoginPage() {
     setLoading(true);
 
     const formData = new FormData(event.currentTarget);
-
     const email = String(formData.get("email") || "");
     const password = String(formData.get("password") || "");
 
@@ -92,7 +90,12 @@ export default function LoginPage() {
                 required
                 autoComplete="email"
                 placeholder="you@example.com"
-                className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                style={{
+                  color: "#000000",
+                  backgroundColor: "#ffffff",
+                  WebkitTextFillColor: "#000000",
+                }}
+                className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm text-black caret-black placeholder:text-gray-400 outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100"
               />
             </div>
 
@@ -112,7 +115,14 @@ export default function LoginPage() {
                   required
                   autoComplete="current-password"
                   placeholder="Enter your password"
-                  className="w-full rounded-lg border border-gray-300 px-4 py-3 pr-20 text-sm outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100"
+                  style={{
+                    color: "#000000",
+                    backgroundColor: "#ffffff",
+                    WebkitTextFillColor: "#000000",
+                    opacity: 1,
+                    colorScheme: "light",
+                  }}
+                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 pr-20 text-sm text-black caret-black placeholder:text-gray-400 outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100"
                 />
 
                 <button

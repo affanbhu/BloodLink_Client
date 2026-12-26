@@ -1,32 +1,27 @@
-
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
+import districtData from "@/data/districts.json";
+import upazilaData from "@/data/upazilas.json";
 
-const bloodGroups = [
-  "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
-];
+const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
-const districts = [
-  "Bagerhat", "Bandarban", "Barguna", "Barishal", "Bhola",
-  "Bogura", "Brahmanbaria", "Chandpur", "Chattogram",
-  "Chuadanga", "Cox's Bazar", "Cumilla", "Dhaka", "Dinajpur",
-  "Faridpur", "Feni", "Gaibandha", "Gazipur", "Gopalganj",
-  "Habiganj", "Jamalpur", "Jashore", "Jhalokati", "Jhenaidah",
-  "Joypurhat", "Khagrachhari", "Khulna", "Kishoreganj",
-  "Kurigram", "Kushtia", "Lakshmipur", "Lalmonirhat",
-  "Madaripur", "Magura", "Manikganj", "Meherpur",
-  "Moulvibazar", "Munshiganj", "Mymensingh", "Naogaon",
-  "Narail", "Narayanganj", "Narsingdi", "Natore",
-  "Netrokona", "Nilphamari", "Noakhali", "Pabna",
-  "Panchagarh", "Patuakhali", "Pirojpur", "Rajbari",
-  "Rajshahi", "Rangamati", "Rangpur", "Satkhira",
-  "Shariatpur", "Sherpur", "Sirajganj", "Sunamganj",
-  "Sylhet", "Tangail", "Thakurgaon",
-];
+type District = {
+  id: string;
+  name: string;
+};
+
+type Upazila = {
+  id: string;
+  district_id: string;
+  name: string;
+};
+
+const districts = (districtData as { districts: District[] }).districts;
+const upazilas = (upazilaData as { upazilas: Upazila[] }).upazilas;
 
 const inputClass =
   "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-900 placeholder:text-gray-500 outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100";
@@ -34,13 +29,106 @@ const inputClass =
 const selectClass =
   "w-full cursor-pointer rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-900 outline-none transition focus:border-red-700 focus:ring-2 focus:ring-red-100";
 
+type ImageBBResponse = {
+  success: boolean;
+  data?: {
+    url: string;
+    display_url: string;
+  };
+  error?: {
+    message?: string;
+  };
+};
+
 export default function RegisterPage() {
   const router = useRouter();
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [selectedDistrictId, setSelectedDistrictId] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const filteredUpazilas = useMemo(
+    () =>
+      upazilas
+        .filter((item) => item.district_id === selectedDistrictId)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [selectedDistrictId]
+  );
+
+  async function handleImageUpload(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    setMessage("");
+    setAvatarUrl("");
+
+    if (!file.type.startsWith("image/")) {
+      setMessage("Please select a valid image file.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage("Image size must be 5 MB or less.");
+      event.target.value = "";
+      return;
+    }
+
+    const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
+
+    if (!apiKey) {
+      setMessage(
+        "Image upload is not configured yet. Please add NEXT_PUBLIC_IMGBB_API_KEY to .env.local."
+      );
+      event.target.value = "";
+      return;
+    }
+
+    const localPreview = URL.createObjectURL(file);
+    setPreviewUrl(localPreview);
+    setUploading(true);
+
+    try {
+      const body = new FormData();
+      body.append("image", file);
+
+      const response = await fetch(
+        `https://api.imgbb.com/1/upload?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          body,
+        }
+      );
+
+      const result = (await response.json()) as ImageBBResponse;
+
+      if (!response.ok || !result.success || !result.data?.url) {
+        throw new Error(
+          result.error?.message || "Image upload failed. Please try again."
+        );
+      }
+
+      setAvatarUrl(result.data.url);
+      setPreviewUrl(result.data.display_url || result.data.url);
+    } catch (error) {
+      setAvatarUrl("");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to upload your image. Please try again."
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,14 +144,25 @@ export default function RegisterPage() {
       return;
     }
 
+    if (!avatarUrl) {
+      setMessage("Please upload your profile image before registering.");
+      return;
+    }
+
     const formData = new FormData(event.currentTarget);
 
-    const name = String(formData.get("name") || "");
-    const email = String(formData.get("email") || "");
-    const avatar = String(formData.get("avatar") || "");
+    const name = String(formData.get("name") || "").trim();
+    const email = String(formData.get("email") || "").trim();
     const bloodGroup = String(formData.get("bloodGroup") || "");
-    const district = String(formData.get("district") || "");
+    const district = districts.find(
+      (item) => item.id === selectedDistrictId
+    )?.name || "";
     const upazila = String(formData.get("upazila") || "");
+
+    if (!district || !upazila) {
+      setMessage("Please select your district and upazila.");
+      return;
+    }
 
     setLoading(true);
 
@@ -72,7 +171,7 @@ export default function RegisterPage() {
         name,
         email,
         password,
-        image: avatar,
+        image: avatarUrl,
         bloodGroup,
         district,
         upazila,
@@ -158,19 +257,45 @@ export default function RegisterPage() {
 
             <div>
               <label htmlFor="avatar" className="mb-2 block text-sm font-semibold text-gray-700">
-                Profile image URL *
+                Profile image *
               </label>
               <input
                 id="avatar"
                 name="avatar"
-                type="url"
-                required
-                placeholder="Paste your ImageBB image URL"
+                type="file"
+                accept="image/*"
+                required={!avatarUrl}
+                disabled={uploading || loading}
+                onChange={handleImageUpload}
                 className={inputClass}
               />
-              <p className="mt-1 text-xs text-gray-600">
-                Upload your image to ImageBB and paste its direct image URL here.
+
+              <p className="mt-2 text-xs text-gray-600">
+                Select an image to upload it to ImageBB. Maximum size: 5 MB.
               </p>
+
+              {previewUrl && (
+                <div className="mt-4 flex items-center gap-4">
+                  <img
+                    src={previewUrl}
+                    alt="Profile image preview"
+                    className="h-20 w-20 rounded-full border border-gray-200 object-cover"
+                  />
+                  <div className="text-sm">
+                    {uploading ? (
+                      <p className="font-semibold text-gray-600">
+                        Uploading image...
+                      </p>
+                    ) : avatarUrl ? (
+                      <p className="font-semibold text-green-700">
+                        Image uploaded successfully.
+                      </p>
+                    ) : (
+                      <p className="text-red-700">Upload failed. Try again.</p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>
@@ -184,11 +309,11 @@ export default function RegisterPage() {
                 defaultValue=""
                 className={selectClass}
               >
-                <option value="" disabled className="text-gray-500">
+                <option value="" disabled>
                   Select your blood group
                 </option>
                 {bloodGroups.map((group) => (
-                  <option key={group} value={group} className="text-gray-900">
+                  <option key={group} value={group}>
                     {group}
                   </option>
                 ))}
@@ -204,17 +329,21 @@ export default function RegisterPage() {
                   id="district"
                   name="district"
                   required
-                  defaultValue=""
+                  value={selectedDistrictId}
+                  onChange={(event) => setSelectedDistrictId(event.target.value)}
                   className={selectClass}
                 >
-                  <option value="" disabled className="text-gray-500">
+                  <option value="" disabled>
                     Select district
                   </option>
-                  {districts.map((district) => (
-                    <option key={district} value={district} className="text-gray-900">
-                      {district}
-                    </option>
-                  ))}
+                  {districts
+                    .slice()
+                    .sort((a, b) => a.name.localeCompare(b.name))
+                    .map((district) => (
+                      <option key={district.id} value={district.id}>
+                        {district.name}
+                      </option>
+                    ))}
                 </select>
               </div>
 
@@ -222,14 +351,30 @@ export default function RegisterPage() {
                 <label htmlFor="upazila" className="mb-2 block text-sm font-semibold text-gray-700">
                   Upazila *
                 </label>
-                <input
+                <select
                   id="upazila"
                   name="upazila"
-                  type="text"
                   required
-                  placeholder="Enter your upazila"
-                  className={inputClass}
-                />
+                  defaultValue=""
+                  disabled={!selectedDistrictId}
+                  className={selectClass}
+                >
+                  <option value="" disabled>
+                    {selectedDistrictId
+                      ? "Select upazila"
+                      : "Select district first"}
+                  </option>
+                  {filteredUpazilas.map((upazila) => (
+                    <option key={upazila.id} value={upazila.name}>
+                      {upazila.name}
+                    </option>
+                  ))}
+                </select>
+                {selectedDistrictId && filteredUpazilas.length === 0 && (
+                  <p className="mt-1 text-xs text-red-700">
+                    No upazilas found for this district.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -280,10 +425,14 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || uploading}
               className="w-full rounded-lg bg-[#991b1b] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[#7f1d1d] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-4 focus:ring-red-100"
             >
-              {loading ? "Creating account..." : "Create account"}
+              {loading
+                ? "Creating account..."
+                : uploading
+                  ? "Uploading image..."
+                  : "Create account"}
             </button>
           </form>
 
