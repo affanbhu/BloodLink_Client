@@ -160,7 +160,7 @@ export default function Home() {
         <nav className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <Brand />
 
-          <div className="hidden items-center gap-3 text-xs font-medium text-gray-600 xl:flex">
+          <div className="hidden items-center gap-3 text-xs font-medium text-gray-600 lg:flex">
             <a href="/" className="text-[#B91C1C]">Home</a>
             <a href="/search" className="transition hover:text-[#B91C1C]">Find Donors</a>
             <a href="/donation-requests" className="transition hover:text-[#B91C1C]">Blood Requests</a>
@@ -171,7 +171,7 @@ export default function Home() {
             <a href="#contact" className="transition hover:text-[#B91C1C]">Contact</a>
           </div>
 
-          <div className="hidden items-center gap-2 xl:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             {isPending ? (
               <div className="h-10 w-24 animate-pulse rounded-lg bg-gray-100" />
             ) : user ? (
@@ -223,7 +223,7 @@ export default function Home() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="flex h-10 w-10 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-gray-200 text-gray-700 transition hover:bg-gray-50 xl:hidden"
+            className="flex h-10 w-10 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-gray-200 text-gray-700 transition hover:bg-gray-50 lg:hidden"
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileMenuOpen}
           >
@@ -240,7 +240,7 @@ export default function Home() {
         </nav>
 
         {mobileMenuOpen && (
-          <div className="border-t border-gray-100 bg-white px-6 py-4 xl:hidden">
+          <div className="border-t border-gray-100 bg-white px-6 py-4 lg:hidden">
             <div className="flex flex-col gap-4 text-sm font-medium text-gray-700">
               <a href="/" onClick={() => setMobileMenuOpen(false)}>Home</a>
               <a href="/search" onClick={() => setMobileMenuOpen(false)}>Find Donors</a>
