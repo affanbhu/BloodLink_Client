@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { apiRequest } from "@/lib/api";
 
 type Role = "Donor" | "Volunteer" | "Admin";
 type UserStatus = "Active" | "Blocked";
 type RequestStatus = "Pending" | "In Progress" | "Done" | "Canceled";
 
 type User = {
-  id: number;
+  id: string;
   name: string;
   email: string;
   bloodGroup: string;
@@ -26,15 +27,6 @@ type DonationRequest = {
   date: string;
   status: RequestStatus;
 };
-
-const initialUsers: User[] = [
-  { id: 1, name: "Rahim Ahmed", email: "rahim.demo@example.com", bloodGroup: "O+", district: "Narsingdi", role: "Donor", status: "Active" },
-  { id: 2, name: "Sadia Rahman", email: "sadia.demo@example.com", bloodGroup: "A+", district: "Dhaka", role: "Volunteer", status: "Active" },
-  { id: 3, name: "Karim Hasan", email: "karim.demo@example.com", bloodGroup: "B+", district: "Gazipur", role: "Donor", status: "Blocked" },
-  { id: 4, name: "Nusrat Jahan", email: "nusrat.demo@example.com", bloodGroup: "AB+", district: "Cumilla", role: "Donor", status: "Active" },
-  { id: 5, name: "Fahim Islam", email: "fahim.demo@example.com", bloodGroup: "A-", district: "Chattogram", role: "Admin", status: "Active" },
-  { id: 6, name: "Ayesha Akter", email: "ayesha.demo@example.com", bloodGroup: "O-", district: "Narsingdi", role: "Donor", status: "Active" },
-];
 
 const initialRequests: DonationRequest[] = [
   { id: 101, recipient: "Mohammad Ali", bloodGroup: "O+", hospital: "Narsingdi District Hospital", district: "Narsingdi", date: "2026-12-25", status: "Pending" },
@@ -67,7 +59,9 @@ const initials = (name: string) =>
   name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase();
 
 export default function AdminDashboardPage() {
-  const [users, setUsers] = useState<User[]>(initialUsers);
+  const [users, setUsers] = useState<User[]>([]);
+  const [usersLoading, setUsersLoading] = useState(true);
+  const [usersError, setUsersError] = useState("");
   const [requests, setRequests] = useState<DonationRequest[]>(initialRequests);
   const [activeTab, setActiveTab] = useState<"overview" | "users" | "requests">("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -77,6 +71,61 @@ export default function AdminDashboardPage() {
   const [requestFilter, setRequestFilter] = useState("All");
   const [userPage, setUserPage] = useState(1);
   const [requestPage, setRequestPage] = useState(1);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadUsers() {
+      try {
+        setUsersLoading(true);
+        setUsersError("");
+
+        const result = await apiRequest<{
+          data: Array<{
+            id: string;
+            name?: string;
+            email?: string;
+            bloodGroup?: string;
+            district?: string;
+            role?: string;
+            status?: string;
+          }>;
+        }>("/api/users?page=1&limit=50");
+
+        if (cancelled) return;
+
+        setUsers(result.data.map((user) => ({
+          id: user.id,
+          name: user.name || "Unnamed user",
+          email: user.email || "",
+          bloodGroup: user.bloodGroup || "—",
+          district: user.district || "—",
+          role: (
+            (user.role || "donor").charAt(0).toUpperCase() +
+            (user.role || "donor").slice(1).toLowerCase()
+          ) as Role,
+          status: (
+            (user.status || "active").charAt(0).toUpperCase() +
+            (user.status || "active").slice(1).toLowerCase()
+          ) as UserStatus,
+        })));
+      } catch (error) {
+        if (!cancelled) {
+          setUsersError(
+            error instanceof Error ? error.message : "Failed to load users."
+          );
+        }
+      } finally {
+        if (!cancelled) setUsersLoading(false);
+      }
+    }
+
+    loadUsers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const itemsPerPage = 5;
 
@@ -107,14 +156,46 @@ export default function AdminDashboardPage() {
   const completedRequests = requests.filter((request) => request.status === "Done").length;
   const adminCount = users.filter((user) => user.role === "Admin").length;
 
-  function changeRole(id: number, role: Role) {
-    setUsers((previous) => previous.map((user) => user.id === id ? { ...user, role } : user));
+  async function changeRole(id: string, role: Role) {
+    try {
+      await apiRequest(`/api/users/${id}/role`, {
+        method: "PATCH",
+        body: JSON.stringify({ role: role.toLowerCase() }),
+      });
+
+      setUsers((previous) =>
+        previous.map((user) => user.id === id ? { ...user, role } : user)
+      );
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Could not update user role.");
+    }
   }
 
-  function toggleUserStatus(id: number) {
-    setUsers((previous) => previous.map((user) => user.id === id
-      ? { ...user, status: user.status === "Active" ? "Blocked" : "Active" }
-      : user));
+  async function toggleUserStatus(id: string) {
+    const currentUser = users.find((user) => user.id === id);
+    if (!currentUser) return;
+
+    const nextStatus = currentUser.status === "Active" ? "blocked" : "active";
+
+    try {
+      await apiRequest(`/api/users/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: nextStatus }),
+      });
+
+      setUsers((previous) =>
+        previous.map((user) =>
+          user.id === id
+            ? {
+                ...user,
+                status: nextStatus === "active" ? "Active" : "Blocked",
+              }
+            : user
+        )
+      );
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Could not update account status.");
+    }
   }
 
   function changeRequestStatus(id: number, status: RequestStatus) {
@@ -365,6 +446,8 @@ export default function AdminDashboardPage() {
                     <div>
                       <h2 className="text-lg font-extrabold text-slate-900">All users</h2>
                       <p className="mt-1 text-xs text-slate-500">Search accounts, update roles and manage access.</p>
+                      {usersLoading && <p className="mt-2 text-xs text-sky-600">Loading users from the server...</p>}
+                      {usersError && <p className="mt-2 text-xs font-semibold text-rose-600">{usersError}</p>}
                     </div>
                     <span className="w-fit rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">{filteredUsers.length} users found</span>
                   </div>
