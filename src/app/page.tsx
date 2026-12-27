@@ -667,7 +667,7 @@ export default function Home() {
                 <div>
                   <h3 className="font-bold text-gray-900">Contact number</h3>
                   <p className="mt-2 text-sm text-gray-500">
-                    Official contact number to be added.
+                    <a href="tel:+8801971384830" className="hover:underline">+8801971384830</a>
                   </p>
                   <p className="mt-1 text-xs text-gray-400">
                     Replace this text with your verified BloodLink phone number.
