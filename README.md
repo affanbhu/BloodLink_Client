@@ -33,6 +33,7 @@ https://github.com/affanbhu/BloodLink_Client
 - `react` – User interface library
 - `react-dom` – React rendering
 - `better-auth` – Authentication
+- `bd-geojson` – Bangladesh geographic data
 
 ### Development Dependencies
 - `@tailwindcss/turbopack` – Tailwind integration
