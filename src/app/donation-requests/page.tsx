@@ -1,166 +1,130 @@
-
 "use client";
+import Brand from "@/components/brand";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { apiRequest } from "@/lib/api";
 
 type DonationRequest = {
-  id: number;
-  recipient: string;
+  _id: string;
+  recipientName: string;
+  recipientDistrict: string;
+  recipientUpazila: string;
+  hospitalName: string;
+  fullAddress: string;
   bloodGroup: string;
-  district: string;
-  upazila: string;
-  hospital: string;
-  address: string;
-  date: string;
-  time: string;
-  message: string;
-  requester: string;
-  status: "Pending" | "In Progress";
+  donationDate: string;
+  donationTime: string;
+  status: "pending" | "inprogress" | "done" | "canceled";
 };
 
-const demoRequests: DonationRequest[] = [
-  {
-    id: 1,
-    recipient: "Karim Ahmed",
-    bloodGroup: "O+",
-    district: "Narsingdi",
-    upazila: "Narsingdi Sadar",
-    hospital: "Narsingdi Sadar Hospital",
-    address: "Hospital Road, Narsingdi",
-    date: "2026-12-24",
-    time: "10:00 AM",
-    message: "Urgently looking for a voluntary blood donor.",
-    requester: "Rahim Ahmed",
-    status: "Pending",
-  },
-  {
-    id: 2,
-    recipient: "Fatema Begum",
-    bloodGroup: "A+",
-    district: "Dhaka",
-    upazila: "Dhanmondi",
-    hospital: "Popular Medical College Hospital",
-    address: "Dhanmondi, Dhaka",
-    date: "2026-12-25",
-    time: "11:30 AM",
-    message: "Blood is needed for a scheduled medical procedure.",
-    requester: "Sadia Islam",
-    status: "Pending",
-  },
-  {
-    id: 3,
-    recipient: "Hasan Mahmud",
-    bloodGroup: "B+",
-    district: "Narsingdi",
-    upazila: "Madhabdi",
-    hospital: "Madhabdi General Hospital",
-    address: "Madhabdi, Narsingdi",
-    date: "2026-12-26",
-    time: "09:00 AM",
-    message: "Looking for a donor. Please contact the requester.",
-    requester: "Nusrat Jahan",
-    status: "Pending",
-  },
-  {
-    id: 4,
-    recipient: "Nadia Akter",
-    bloodGroup: "AB+",
-    district: "Gazipur",
-    upazila: "Tongi",
-    hospital: "Tongi General Hospital",
-    address: "Tongi, Gazipur",
-    date: "2026-12-27",
-    time: "02:00 PM",
-    message: "A voluntary donor is requested.",
-    requester: "Mehedi Hasan",
-    status: "Pending",
-  },
-  {
-    id: 5,
-    recipient: "Imran Hossain",
-    bloodGroup: "O-",
-    district: "Dhaka",
-    upazila: "Uttara",
-    hospital: "Uttara Adhunik Medical College Hospital",
-    address: "Uttara, Dhaka",
-    date: "2026-12-28",
-    time: "08:30 AM",
-    message: "Urgent request for a compatible blood donor.",
-    requester: "Tanvir Rahman",
-    status: "In Progress",
-  },
-  {
-    id: 6,
-    recipient: "Rokeya Khatun",
-    bloodGroup: "B-",
-    district: "Narsingdi",
-    upazila: "Palash",
-    hospital: "Palash Upazila Health Complex",
-    address: "Palash, Narsingdi",
-    date: "2026-12-29",
-    time: "12:00 PM",
-    message: "Please help us find a voluntary donor.",
-    requester: "Mim Akter",
-    status: "Pending",
-  },
+type RequestsResponse = {
+  success: boolean;
+  count: number;
+  data: DonationRequest[];
+};
+
+const bloodGroups = [
+  "All", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-",
 ];
 
-const bloodGroups = ["All", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
-
 export default function DonationRequestsPage() {
+  const [requests, setRequests] = useState<DonationRequest[]>([]);
   const [selectedGroup, setSelectedGroup] = useState("All");
   const [selectedDistrict, setSelectedDistrict] = useState("All");
   const [search, setSearch] = useState("");
-  const [selectedRequest, setSelectedRequest] =
-    useState<DonationRequest | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadRequests() {
+      try {
+        setLoading(true);
+        setError("");
+
+        const result = await apiRequest<RequestsResponse>(
+          "/api/donation-requests"
+        );
+
+        if (!cancelled) {
+          setRequests(
+            (result.data || []).filter(
+              (request) => request.status === "pending"
+            )
+          );
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load donation requests."
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadRequests();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const districts = useMemo(() => {
+    return [
+      "All",
+      ...Array.from(
+        new Set(requests.map((request) => request.recipientDistrict).filter(Boolean))
+      ).sort(),
+    ];
+  }, [requests]);
 
   const pendingRequests = useMemo(() => {
-    return demoRequests.filter((request) => {
+    const searchText = search.trim().toLowerCase();
+
+    return requests.filter((request) => {
       const matchesGroup =
         selectedGroup === "All" || request.bloodGroup === selectedGroup;
 
       const matchesDistrict =
         selectedDistrict === "All" ||
-        request.district === selectedDistrict;
-
-      const searchText = search.toLowerCase();
+        request.recipientDistrict === selectedDistrict;
 
       const matchesSearch =
-        request.recipient.toLowerCase().includes(searchText) ||
-        request.hospital.toLowerCase().includes(searchText) ||
-        request.district.toLowerCase().includes(searchText) ||
-        request.upazila.toLowerCase().includes(searchText);
+        !searchText ||
+        request.recipientName?.toLowerCase().includes(searchText) ||
+        request.hospitalName?.toLowerCase().includes(searchText) ||
+        request.recipientDistrict?.toLowerCase().includes(searchText) ||
+        request.recipientUpazila?.toLowerCase().includes(searchText);
 
-      return (
-        request.status === "Pending" &&
-        matchesGroup &&
-        matchesDistrict &&
-        matchesSearch
-      );
+      return matchesGroup && matchesDistrict && matchesSearch;
     });
-  }, [selectedGroup, selectedDistrict, search]);
+  }, [requests, selectedGroup, selectedDistrict, search]);
 
   return (
     <main className="min-h-screen bg-[#fafafa] text-[#202124]">
       <nav className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
-          <a href="/" className="text-2xl font-extrabold tracking-tight text-[#991b1b]">
-            BloodLink<span className="text-gray-900">.</span>
-          </a>
+          <Brand />
 
-          <div className="flex items-center gap-4 text-sm font-medium">
-            <a href="/" className="text-gray-600 hover:text-red-700">
+          <div className="flex flex-wrap items-center justify-end gap-2 text-xs font-medium sm:gap-4 sm:text-sm">
+            <Link href="/" className="text-gray-600 hover:text-red-700">
               Home
-            </a>
-            <a href="/search" className="text-gray-600 hover:text-red-700">
+            </Link>
+            <Link href="/search" className="text-gray-600 hover:text-red-700">
               Find Donors
-            </a>
-            <a
+            </Link>
+            <Link
               href="/login"
               className="rounded-full bg-[#991b1b] px-5 py-2.5 text-white"
             >
               Login
-            </a>
+            </Link>
           </div>
         </div>
       </nav>
@@ -179,18 +143,18 @@ export default function DonationRequestsPage() {
           </p>
 
           <div className="mt-7 flex flex-wrap gap-3">
-            <a
-              href="/donation-requests/create"
+            <Link
+              href="/dashboard/create-donation-request"
               className="rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#991b1b] transition hover:bg-red-50"
             >
               + Create a Request
-            </a>
-            <a
+            </Link>
+            <Link
               href="/search"
               className="rounded-xl border border-red-300 px-5 py-3 text-sm font-bold text-white transition hover:bg-red-800"
             >
               Find Blood Donors
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -200,7 +164,7 @@ export default function DonationRequestsPage() {
           <div className="rounded-2xl border border-gray-200 bg-white p-5">
             <p className="text-sm text-gray-500">Pending requests</p>
             <p className="mt-2 text-3xl font-extrabold text-[#991b1b]">
-              {demoRequests.filter((r) => r.status === "Pending").length}
+              {requests.length}
             </p>
           </div>
           <div className="rounded-2xl border border-gray-200 bg-white p-5">
@@ -216,15 +180,13 @@ export default function DonationRequestsPage() {
         <div className="mb-7">
           <h2 className="text-2xl font-bold">Find a donation request</h2>
           <p className="mt-2 text-sm text-gray-500">
-            Search and filter pending requests by blood group or location.
+            Search and filter real pending requests by blood group or location.
           </p>
         </div>
 
         <div className="mb-8 grid gap-4 rounded-2xl border border-gray-200 bg-white p-5 md:grid-cols-3">
           <div>
-            <label className="mb-2 block text-sm font-semibold">
-              Search
-            </label>
+            <label className="mb-2 block text-sm font-semibold">Search</label>
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -234,9 +196,7 @@ export default function DonationRequestsPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold">
-              Blood group
-            </label>
+            <label className="mb-2 block text-sm font-semibold">Blood group</label>
             <select
               value={selectedGroup}
               onChange={(event) => setSelectedGroup(event.target.value)}
@@ -251,18 +211,17 @@ export default function DonationRequestsPage() {
           </div>
 
           <div>
-            <label className="mb-2 block text-sm font-semibold">
-              District
-            </label>
+            <label className="mb-2 block text-sm font-semibold">District</label>
             <select
               value={selectedDistrict}
               onChange={(event) => setSelectedDistrict(event.target.value)}
               className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm outline-none focus:border-red-600"
             >
-              <option value="All">All districts</option>
-              <option value="Narsingdi">Narsingdi</option>
-              <option value="Dhaka">Dhaka</option>
-              <option value="Gazipur">Gazipur</option>
+              {districts.map((district) => (
+                <option key={district} value={district}>
+                  {district === "All" ? "All districts" : district}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -274,10 +233,27 @@ export default function DonationRequestsPage() {
           </span>
         </div>
 
-        {pendingRequests.length === 0 ? (
+        {loading ? (
+          <div className="rounded-2xl border bg-white px-6 py-16 text-center">
+            <p className="font-semibold text-gray-500">
+              Loading pending donation requests...
+            </p>
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-6 py-10 text-center">
+            <h3 className="font-bold text-red-800">Unable to load requests</h3>
+            <p className="mt-2 text-sm text-red-700">{error}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-4 rounded-lg bg-[#991b1b] px-5 py-2 text-sm font-bold text-white"
+            >
+              Try again
+            </button>
+          </div>
+        ) : pendingRequests.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
             <div className="text-4xl">♥</div>
-            <h3 className="mt-4 text-lg font-bold">No requests found</h3>
+            <h3 className="mt-4 text-lg font-bold">No pending requests found</h3>
             <p className="mt-2 text-sm text-gray-500">
               Try changing your search or filter selections.
             </p>
@@ -296,7 +272,7 @@ export default function DonationRequestsPage() {
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {pendingRequests.map((request) => (
               <article
-                key={request.id}
+                key={request._id}
                 className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-3">
@@ -305,7 +281,7 @@ export default function DonationRequestsPage() {
                       Recipient
                     </p>
                     <h3 className="mt-1 text-lg font-bold">
-                      {request.recipient}
+                      {request.recipientName}
                     </h3>
                   </div>
                   <span className="flex h-14 min-w-14 items-center justify-center rounded-2xl bg-red-50 px-3 text-lg font-extrabold text-red-700">
@@ -317,17 +293,17 @@ export default function DonationRequestsPage() {
                   <div className="flex gap-3">
                     <span className="text-red-700">⌖</span>
                     <span className="text-gray-600">
-                      {request.upazila}, {request.district}
+                      {request.recipientUpazila}, {request.recipientDistrict}
                     </span>
                   </div>
                   <div className="flex gap-3">
                     <span className="text-red-700">✚</span>
-                    <span className="text-gray-600">{request.hospital}</span>
+                    <span className="text-gray-600">{request.hospitalName}</span>
                   </div>
                   <div className="flex gap-3">
                     <span className="text-red-700">▦</span>
                     <span className="text-gray-600">
-                      {request.date} · {request.time}
+                      {request.donationDate} · {request.donationTime}
                     </span>
                   </div>
                 </div>
@@ -336,89 +312,18 @@ export default function DonationRequestsPage() {
                   <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
                     Pending
                   </span>
-                  <button
-                    onClick={() => setSelectedRequest(request)}
+                  <Link
+                    href={`/donation-requests/${request._id}`}
                     className="text-sm font-bold text-red-700 hover:underline"
                   >
                     View details →
-                  </button>
+                  </Link>
                 </div>
               </article>
             ))}
           </div>
         )}
-
-        <div className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-          <p className="text-sm leading-6 text-amber-900">
-            <strong>Demo notice:</strong> These sample requests are fictional
-            and are provided only to demonstrate the interface. They are not
-            real patient records or verified medical requests.
-          </p>
-        </div>
       </section>
-
-      {selectedRequest && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setSelectedRequest(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="request-title"
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-7 shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-red-700">
-                  Request details
-                </p>
-                <h2 id="request-title" className="mt-2 text-2xl font-extrabold">
-                  {selectedRequest.recipient}
-                </h2>
-              </div>
-              <button
-                onClick={() => setSelectedRequest(null)}
-                aria-label="Close details"
-                className="rounded-full bg-gray-100 px-3 py-2 text-gray-600 hover:bg-gray-200"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="mt-6 rounded-2xl bg-red-50 p-5 text-center">
-              <p className="text-sm font-medium text-red-700">Required blood group</p>
-              <p className="mt-1 text-4xl font-extrabold text-red-800">
-                {selectedRequest.bloodGroup}
-              </p>
-            </div>
-
-            <div className="mt-6 space-y-4 text-sm">
-              <p><strong>District:</strong> {selectedRequest.district}</p>
-              <p><strong>Upazila:</strong> {selectedRequest.upazila}</p>
-              <p><strong>Hospital:</strong> {selectedRequest.hospital}</p>
-              <p><strong>Address:</strong> {selectedRequest.address}</p>
-              <p><strong>Donation date:</strong> {selectedRequest.date}</p>
-              <p><strong>Preferred time:</strong> {selectedRequest.time}</p>
-              <p><strong>Requester:</strong> {selectedRequest.requester}</p>
-              <p><strong>Message:</strong> {selectedRequest.message}</p>
-            </div>
-
-            <div className="mt-7 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">
-              This is a fictional demonstration request. Donor acceptance and
-              contact details will be connected to the backend later.
-            </div>
-
-            <a
-              href="/login"
-              className="mt-5 block rounded-xl bg-[#991b1b] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#7f1d1d]"
-            >
-              Login to respond as a donor
-            </a>
-          </div>
-        </div>
-      )}
 
       <footer className="border-t border-gray-200 bg-white px-5 py-7 text-center text-sm text-gray-500">
         © 2026 BloodLink. Connecting donors, saving lives.

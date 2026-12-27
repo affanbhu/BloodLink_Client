@@ -1,5 +1,6 @@
-
 "use client";
+
+import Brand from "@/components/brand";
 
 import { useState } from "react";
 
@@ -99,11 +100,9 @@ export default function ChatbotPage() {
     <main className="min-h-screen bg-[#fafafa] text-[#202124]">
       <nav className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5">
-          <a href="/" className="text-2xl font-extrabold tracking-tight text-[#991b1b]">
-            BloodLink<span className="text-gray-900">.</span>
-          </a>
+          <Brand />
 
-          <div className="flex items-center gap-5 text-sm font-medium">
+          <div className="flex flex-wrap items-center justify-end gap-2 text-xs font-medium sm:gap-5 sm:text-sm">
             <a href="/dashboard" className="text-gray-600 hover:text-red-700">
               Dashboard
             </a>

@@ -2,9 +2,20 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { apiRequest } from "@/lib/api";
 
 type RequestStatus = "Pending" | "In Progress" | "Done" | "Canceled";
+
+type FundingStatsResponse = {
+  success: boolean;
+  data: {
+    funding: {
+      totalAmount: number;
+      totalTransactions: number;
+    };
+  };
+};
 
 type DonationRequest = {
   id: number;
@@ -113,6 +124,21 @@ const statusColors: Record<RequestStatus, string> = {
 
 export default function VolunteerDashboardPage() {
   const [requests, setRequests] = useState(initialRequests);
+  const [fundingAmount, setFundingAmount] = useState(0);
+  const [fundingTransactions, setFundingTransactions] = useState(0);
+  const [fundingLoading, setFundingLoading] = useState(true);
+
+  useEffect(() => {
+    apiRequest<FundingStatsResponse>("/api/users/admin/stats")
+      .then((result) => {
+        setFundingAmount(result.data.funding.totalAmount);
+        setFundingTransactions(result.data.funding.totalTransactions);
+      })
+      .catch((error) => {
+        console.error("Could not load funding statistics:", error);
+      })
+      .finally(() => setFundingLoading(false));
+  }, []);
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
@@ -271,7 +297,7 @@ export default function VolunteerDashboardPage() {
                 </p>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                 {[
                   {
                     label: "Total Requests",
@@ -297,6 +323,14 @@ export default function VolunteerDashboardPage() {
                     icon: "✓",
                     color: "bg-green-50 text-green-700",
                   },
+                  {
+                    label: "Total Funding",
+                    value: fundingLoading
+                      ? "Loading..."
+                      : `৳${fundingAmount.toLocaleString("en-BD")}`,
+                    icon: "💰",
+                    color: "bg-amber-50 text-amber-700",
+                  },
                 ].map((stat) => (
                   <div
                     key={stat.label}
@@ -315,6 +349,11 @@ export default function VolunteerDashboardPage() {
                     <p className="mt-4 text-3xl font-extrabold">
                       {stat.value}
                     </p>
+                    {stat.label === "Total Funding" && !fundingLoading && (
+                      <p className="mt-2 text-xs text-gray-500">
+                        {fundingTransactions} successful transactions
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>

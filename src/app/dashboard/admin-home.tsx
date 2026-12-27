@@ -18,6 +18,10 @@ type Stats = {
     completedRequests: number;
     canceledRequests: number;
   };
+  funding: {
+    totalAmount: number;
+    totalTransactions: number;
+  };
 };
 
 type StatsResponse = {
@@ -60,7 +64,9 @@ export default function AdminHome({
     },
     {
       title: "Total Funding",
-      value: "Not configured",
+      value: stats
+        ? `৳${stats.funding.totalAmount.toLocaleString("en-BD")}`
+        : "৳0",
       icon: "💰",
       color: "bg-amber-50 text-amber-700",
     },
@@ -112,8 +118,13 @@ export default function AdminHome({
               </div>
               <p className="text-sm font-medium text-gray-500">{card.title}</p>
               <p className="mt-2 text-3xl font-extrabold">
-                {loading && card.title !== "Total Funding" ? "..." : card.value}
+                {loading ? "..." : card.value}
               </p>
+              {card.title === "Total Funding" && !loading && stats && (
+                <p className="mt-2 text-sm text-gray-500">
+                  {stats.funding.totalTransactions} successful transactions
+                </p>
+              )}
             </section>
           ))}
         </div>

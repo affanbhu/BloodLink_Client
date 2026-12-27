@@ -1,5 +1,6 @@
-
 "use client";
+
+import Brand from "@/components/brand";
 
 import { useMemo, useState } from "react";
 
@@ -175,11 +176,9 @@ export default function SearchDonorsPage() {
     <main className="min-h-screen bg-[#FAFAFA] text-[#202124]">
       <nav className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
-          <a href="/" className="text-2xl font-extrabold text-[#B91C1C]">
-            BloodLink<span className="text-gray-800">.</span>
-          </a>
+          <Brand />
 
-          <div className="flex items-center gap-5 text-sm font-semibold">
+          <div className="flex flex-wrap items-center justify-end gap-2 text-xs font-semibold sm:gap-5 sm:text-sm">
             <a href="/" className="text-gray-600 hover:text-[#B91C1C]">
               Home
             </a>
@@ -323,7 +322,7 @@ export default function SearchDonorsPage() {
                 {results.map((donor) => (
                   <article
                     key={donor.id}
-                    className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                    className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm h-full flex flex-col transition hover:-translate-y-1 hover:shadow-md"
                   >
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">

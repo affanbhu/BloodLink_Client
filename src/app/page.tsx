@@ -1,4 +1,5 @@
 "use client";
+import Brand from "@/components/brand";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -156,22 +157,10 @@ export default function Home() {
     <main className="min-h-screen bg-white text-[#202124]">
       {/* Navigation */}
       <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur">
-        <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-8">
-          <a href="/" className="flex shrink-0 items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#B91C1C] text-2xl font-bold text-white">
-              +
-            </div>
-            <div>
-              <span className="block text-xl font-extrabold tracking-tight">
-                Blood<span className="text-[#B91C1C]">Link</span>
-              </span>
-              <span className="block text-[10px] font-medium tracking-[0.18em] text-gray-500">
-                CONNECT. DONATE. SAVE LIVES.
-              </span>
-            </div>
-          </a>
+        <nav className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <Brand />
 
-          <div className="hidden items-center gap-5 text-sm font-medium text-gray-600 xl:flex">
+          <div className="hidden items-center gap-3 text-xs font-medium text-gray-600 xl:flex">
             <a href="/" className="text-[#B91C1C]">Home</a>
             <a href="/search" className="transition hover:text-[#B91C1C]">Find Donors</a>
             <a href="/donation-requests" className="transition hover:text-[#B91C1C]">Blood Requests</a>
@@ -182,7 +171,7 @@ export default function Home() {
             <a href="#contact" className="transition hover:text-[#B91C1C]">Contact</a>
           </div>
 
-          <div className="hidden items-center gap-3 sm:flex">
+          <div className="hidden items-center gap-2 xl:flex">
             {isPending ? (
               <div className="h-10 w-24 animate-pulse rounded-lg bg-gray-100" />
             ) : user ? (
@@ -190,15 +179,11 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => setMenuOpen(!menuOpen)}
-                  className="flex items-center gap-3 rounded-xl border border-gray-200 px-3 py-2 transition hover:bg-gray-50"
+                  className="flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 transition hover:bg-gray-50"
                   aria-expanded={menuOpen}
                 >
                   {user.image ? (
-                    <img
-                      src={user.image}
-                      alt="Profile"
-                      className="h-9 w-9 rounded-full object-cover"
-                    />
+                    <img src={user.image} alt="Profile" className="h-9 w-9 rounded-full object-cover" />
                   ) : (
                     <span className="flex h-9 w-9 items-center justify-center rounded-full bg-red-100 text-sm font-bold text-[#B91C1C]">
                       {initials}
@@ -213,24 +198,13 @@ export default function Home() {
                 {menuOpen && (
                   <div className="absolute right-0 top-full mt-2 w-60 overflow-hidden rounded-xl border border-gray-100 bg-white py-2 shadow-xl">
                     <div className="border-b border-gray-100 px-4 py-3">
-                      <p className="truncate text-sm font-bold text-gray-900">
-                        {user.name || "BloodLink User"}
-                      </p>
-                      <p className="truncate text-xs text-gray-500">
-                        {user.email}
-                      </p>
+                      <p className="truncate text-sm font-bold text-gray-900">{user.name || "BloodLink User"}</p>
+                      <p className="truncate text-xs text-gray-500">{user.email}</p>
                     </div>
-                    <a
-                      href="/dashboard"
-                      className="block px-4 py-3 text-sm font-medium text-gray-700 hover:bg-red-50 hover:text-[#B91C1C]"
-                    >
+                    <a href="/dashboard" className="block px-4 py-3 text-sm font-medium text-gray-700 hover:bg-red-50 hover:text-[#B91C1C]">
                       My Dashboard
                     </a>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="w-full px-4 py-3 text-left text-sm font-semibold text-red-600 hover:bg-red-50"
-                    >
+                    <button type="button" onClick={handleLogout} className="w-full px-4 py-3 text-left text-sm font-semibold text-red-600 hover:bg-red-50">
                       Log Out
                     </button>
                   </div>
@@ -238,16 +212,8 @@ export default function Home() {
               </div>
             ) : (
               <>
-                <a
-                  href="/login"
-                  className="rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
-                >
-                  Login
-                </a>
-                <a
-                  href="/register"
-                  className="rounded-lg bg-[#B91C1C] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#991B1B]"
-                >
+                <a href="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">Login</a>
+                <a href="/register" className="rounded-lg bg-[#B91C1C] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#991B1B]">
                   Join as a Donor
                 </a>
               </>
@@ -257,42 +223,45 @@ export default function Home() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm font-bold text-gray-700 sm:hidden"
-            aria-label="Toggle navigation menu"
+            className="flex h-10 w-10 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-gray-200 text-gray-700 transition hover:bg-gray-50 xl:hidden"
+            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={mobileMenuOpen}
           >
-            {mobileMenuOpen ? "Close" : "Menu"}
+            {mobileMenuOpen ? (
+              <span className="text-2xl leading-none">×</span>
+            ) : (
+              <>
+                <span className="h-0.5 w-5 rounded-full bg-current" />
+                <span className="h-0.5 w-5 rounded-full bg-current" />
+                <span className="h-0.5 w-5 rounded-full bg-current" />
+              </>
+            )}
           </button>
         </nav>
 
         {mobileMenuOpen && (
-          <div className="border-t border-gray-100 bg-white px-6 py-4 sm:hidden">
+          <div className="border-t border-gray-100 bg-white px-6 py-4 xl:hidden">
             <div className="flex flex-col gap-4 text-sm font-medium text-gray-700">
-              <a href="/search">Find Donors</a>
-              <a href="/donation-requests">Blood Requests</a>
-              <a href="/funding">Funding</a>
-              <a href="/chatbot">AI Assistant</a>
-              <a href="#how-it-works">How It Works</a>
-              <a href="#about">About Us</a>
-              <a href="#contact">Contact Us</a>
+              <a href="/" onClick={() => setMobileMenuOpen(false)}>Home</a>
+              <a href="/search" onClick={() => setMobileMenuOpen(false)}>Find Donors</a>
+              <a href="/donation-requests" onClick={() => setMobileMenuOpen(false)}>Blood Requests</a>
+              <a href="/funding" onClick={() => setMobileMenuOpen(false)}>Funding</a>
+              <a href="/chatbot" onClick={() => setMobileMenuOpen(false)}>AI Assistant</a>
+              <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How It Works</a>
+              <a href="#about" onClick={() => setMobileMenuOpen(false)}>About Us</a>
+              <a href="#contact" onClick={() => setMobileMenuOpen(false)}>Contact Us</a>
 
               {user ? (
                 <>
-                  <a href="/dashboard">My Dashboard</a>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="text-left font-bold text-red-600"
-                  >
+                  <a href="/dashboard" onClick={() => setMobileMenuOpen(false)}>My Dashboard</a>
+                  <button type="button" onClick={handleLogout} className="text-left font-bold text-red-600">
                     Log Out
                   </button>
                 </>
               ) : (
                 <>
-                  <a href="/login">Login</a>
-                  <a
-                    href="/register"
-                    className="font-bold text-[#B91C1C]"
-                  >
+                  <a href="/login" onClick={() => setMobileMenuOpen(false)}>Login</a>
+                  <a href="/register" onClick={() => setMobileMenuOpen(false)} className="font-bold text-[#B91C1C]">
                     Join as a Donor
                   </a>
                 </>
@@ -520,7 +489,7 @@ export default function Home() {
             {requests.map((request) => (
               <article
                 key={request.patient}
-                className="rounded-2xl border border-gray-200 bg-white p-6 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-900/5"
+                className="rounded-2xl border border-gray-200 bg-white p-6 h-full flex flex-col transition hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-900/5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-[#B91C1C]">
