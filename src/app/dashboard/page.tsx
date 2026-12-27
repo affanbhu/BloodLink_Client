@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { apiRequest } from "@/lib/api";
+import AdminHome from "./admin-home";
 
 type Status = "pending" | "inprogress" | "done" | "canceled";
 
@@ -73,14 +74,19 @@ export default function DashboardPage() {
       setLoading(true);
       setError("");
 
-      const [profileResult, requestsResult] = await Promise.all([
-        apiRequest<ProfileResponse>("/api/users/me"),
-        apiRequest<RequestsResponse>(
-          "/api/donation-requests/my-requests?page=1&limit=3"
-        ),
-      ]);
-
+      const profileResult = await apiRequest<ProfileResponse>("/api/users/me");
       setProfile(profileResult.data);
+
+      const role = profileResult.data.role?.toLowerCase();
+
+      if (role === "admin" || role === "volunteer") {
+        setRequests([]);
+        return;
+      }
+
+      const requestsResult = await apiRequest<RequestsResponse>(
+        "/api/donation-requests/my-requests?page=1&limit=3"
+      );
       setRequests(requestsResult.data || []);
     } catch (err) {
       setError(
@@ -163,6 +169,12 @@ export default function DashboardPage() {
   }
 
   const displayName = profile?.name || session?.user?.name || "Donor";
+
+  const userRole = profile?.role?.toLowerCase();
+
+  if (userRole === "admin" || userRole === "volunteer") {
+    return <AdminHome name={displayName} role={userRole} />;
+  }
   const completedCount = requests.filter(
     (request) => request.status === "done"
   ).length;
