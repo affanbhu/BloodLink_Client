@@ -19,7 +19,7 @@ type User = {
 };
 
 type DonationRequest = {
-  id: number;
+  id: string;
   recipient: string;
   bloodGroup: string;
   hospital: string;
@@ -28,14 +28,21 @@ type DonationRequest = {
   status: RequestStatus;
 };
 
-const initialRequests: DonationRequest[] = [
-  { id: 101, recipient: "Mohammad Ali", bloodGroup: "O+", hospital: "Narsingdi District Hospital", district: "Narsingdi", date: "2026-12-25", status: "Pending" },
-  { id: 102, recipient: "Sadia Begum", bloodGroup: "A+", hospital: "Dhaka Medical College Hospital", district: "Dhaka", date: "2026-12-26", status: "In Progress" },
-  { id: 103, recipient: "Hasan Mahmud", bloodGroup: "B+", hospital: "Gazipur General Hospital", district: "Gazipur", date: "2026-12-20", status: "Done" },
-  { id: 104, recipient: "Nusrat Jahan", bloodGroup: "AB+", hospital: "Square Hospital", district: "Dhaka", date: "2026-12-18", status: "Canceled" },
-];
-
 const requestStatuses: RequestStatus[] = ["Pending", "In Progress", "Done", "Canceled"];
+
+const toRequestStatus = (status: string): RequestStatus => ({
+  pending: "Pending",
+  inprogress: "In Progress",
+  done: "Done",
+  canceled: "Canceled",
+}[status.toLowerCase()] || "Pending") as RequestStatus;
+
+const toApiStatus = (status: RequestStatus) => ({
+  Pending: "pending",
+  "In Progress": "inprogress",
+  Done: "done",
+  Canceled: "canceled",
+}[status]);
 
 const roleStyles: Record<Role, string> = {
   Donor: "bg-sky-50 text-sky-700 ring-sky-100",
@@ -62,7 +69,9 @@ export default function AdminDashboardPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
   const [usersError, setUsersError] = useState("");
-  const [requests, setRequests] = useState<DonationRequest[]>(initialRequests);
+  const [requests, setRequests] = useState<DonationRequest[]>([]);
+  const [requestsLoading, setRequestsLoading] = useState(true);
+  const [requestsError, setRequestsError] = useState("");
   const [activeTab, setActiveTab] = useState<"overview" | "users" | "requests">("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -121,6 +130,55 @@ export default function AdminDashboardPage() {
     }
 
     loadUsers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadRequests() {
+      try {
+        setRequestsLoading(true);
+        setRequestsError("");
+
+        const result = await apiRequest<{
+          data: Array<{
+            _id: string;
+            recipientName?: string;
+            bloodGroup?: string;
+            hospitalName?: string;
+            recipientDistrict?: string;
+            donationDate?: string;
+            status?: string;
+          }>;
+        }>("/api/donation-requests/admin/all?page=1&limit=50");
+
+        if (cancelled) return;
+
+        setRequests(result.data.map((request) => ({
+          id: request._id,
+          recipient: request.recipientName || "Unknown recipient",
+          bloodGroup: request.bloodGroup || "—",
+          hospital: request.hospitalName || "—",
+          district: request.recipientDistrict || "—",
+          date: request.donationDate || "—",
+          status: toRequestStatus(request.status || "pending"),
+        })));
+      } catch (error) {
+        if (!cancelled) {
+          setRequestsError(
+            error instanceof Error ? error.message : "Failed to load donation requests."
+          );
+        }
+      } finally {
+        if (!cancelled) setRequestsLoading(false);
+      }
+    }
+
+    loadRequests();
 
     return () => {
       cancelled = true;
@@ -198,10 +256,24 @@ export default function AdminDashboardPage() {
     }
   }
 
-  function changeRequestStatus(id: number, status: RequestStatus) {
-    setRequests((previous) => previous.map((request) => request.id === id
-      ? { ...request, status }
-      : request));
+  async function changeRequestStatus(id: string, status: RequestStatus) {
+    const previousRequest = requests.find((request) => request.id === id);
+    if (!previousRequest) return;
+
+    try {
+      await apiRequest(`/api/donation-requests/admin/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: toApiStatus(status) }),
+      });
+
+      setRequests((previous) =>
+        previous.map((request) =>
+          request.id === id ? { ...request, status } : request
+        )
+      );
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Could not update donation request status.");
+    }
   }
 
   function openTab(tab: "overview" | "users" | "requests") {
@@ -345,9 +417,9 @@ export default function AdminDashboardPage() {
                   <div className="mb-4 flex items-end justify-between gap-3">
                     <div>
                       <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Platform at a glance</h2>
-                      <p className="mt-1 text-xs text-slate-500">A snapshot of your current demo workspace</p>
+                      <p className="mt-1 text-xs text-slate-500">A snapshot of your BloodLink platform activity</p>
                     </div>
-                    <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-700">Demo data</span>
+
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
                     {stats.map((stat, index) => (
@@ -503,7 +575,9 @@ export default function AdminDashboardPage() {
                   <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
                       <h2 className="text-lg font-extrabold text-slate-900">All donation requests</h2>
-                      <p className="mt-1 text-xs text-slate-500">Review requests and update their status.</p>
+                      <p className="mt-1 text-xs text-slate-500">Review real donation requests and update their status.</p>
+                      {requestsLoading && <p className="mt-2 text-xs text-sky-600">Loading donation requests...</p>}
+                      {requestsError && <p className="mt-2 text-xs font-semibold text-rose-600">{requestsError}</p>}
                     </div>
                     <select value={requestFilter} onChange={(event) => { setRequestFilter(event.target.value); setRequestPage(1); }} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold outline-none focus:border-rose-400 focus:ring-4 focus:ring-rose-50">
                       <option value="All">All statuses</option>
