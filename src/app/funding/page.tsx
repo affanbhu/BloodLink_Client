@@ -434,7 +434,7 @@ export default function FundingPage() {
           </p>
           <h2 className="mt-2 text-2xl font-bold">Payment history</h2>
           <p className="mt-2 text-sm text-gray-500">
-            Recent contributions made by BloodLink supporters.
+            Your recent contributions and their payment status.
           </p>
         </div>
 
