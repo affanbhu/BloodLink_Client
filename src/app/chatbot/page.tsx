@@ -1,13 +1,19 @@
 "use client";
 
 import Brand from "@/components/brand";
-
+import { apiRequest } from "@/lib/api";
 import { useState } from "react";
 
 type Message = {
   id: number;
   role: "user" | "assistant";
   text: string;
+};
+
+type ChatResponse = {
+  success: boolean;
+  answer?: string;
+  message?: string;
 };
 
 const suggestions = [
@@ -17,63 +23,34 @@ const suggestions = [
   "What happens during blood donation?",
 ];
 
-function getAnswer(question: string): string {
-  const q = question.toLowerCase();
-
-  if (q.includes("who") || q.includes("eligible") || q.includes("can donate")) {
-    return "In general, healthy adults may be eligible to donate blood. Eligibility depends on factors such as age, weight, health, medications, and local blood donation guidelines. A qualified donation center must assess your eligibility before donation.";
-  }
-
-  if (q.includes("how often") || q.includes("frequency") || q.includes("again")) {
-    return "The interval between donations depends on the type of donation and local guidelines. For whole blood, many donation services require at least 8 weeks between donations. Always follow the advice of your local blood donation center.";
-  }
-
-  if (q.includes("prepare") || q.includes("before donation") || q.includes("eat")) {
-    return "Before donating, get enough sleep, eat a healthy meal, drink plenty of water, and bring the required identification. Avoid donating if you feel unwell. Follow the instructions provided by your donation center.";
-  }
-
-  if (q.includes("process") || q.includes("happen") || q.includes("during")) {
-    return "The donation process generally includes registration, a health screening, blood collection, and a short recovery period. The collection itself often takes around 8–10 minutes for whole blood, although the full visit takes longer.";
-  }
-
-  if (q.includes("blood group") || q.includes("blood type") || q.includes("compatible")) {
-    return "Blood compatibility depends on ABO and Rh blood groups. O negative red blood cells are often used in emergencies when the recipient's blood type is unknown, but compatibility testing and clinical judgment are still essential before transfusion.";
-  }
-
-  if (q.includes("after donation") || q.includes("recovery") || q.includes("afterwards")) {
-    return "After donating, rest briefly, drink fluids, and have a snack. Avoid strenuous activity for the period recommended by the donation center. If you feel dizzy or unwell, sit or lie down and ask staff for help.";
-  }
-
-  if (q.includes("pain") || q.includes("hurt")) {
-    return "You may feel a brief pinch when the needle is inserted. Most donors tolerate the process well. If you feel pain, dizziness, or discomfort, tell the donation staff immediately.";
-  }
-
-  if (q.includes("water") || q.includes("drink")) {
-    return "Staying hydrated before and after donation is helpful. Drink water regularly and follow the hydration guidance provided by your donation center.";
-  }
-
-  if (q.includes("thank")) {
-    return "You're welcome! Thank you for supporting the BloodLink community. Every voluntary donor can make a meaningful difference.";
-  }
-
-  return "I can help with general information about blood donation, eligibility, preparation, donation procedures, blood groups, and recovery. Try one of the suggested questions. For personal medical concerns, please speak with a qualified healthcare professional.";
-}
-
 export default function ChatbotPage() {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 1,
       role: "assistant",
-      text: "Hello! I'm the BloodLink Donation Assistant. I can answer general questions about blood donation. How can I help you today?",
+      text: "Hello! I'm the BloodLink AI Donation Assistant. Ask me anything about blood donation, preparation, eligibility, or recovery.",
     },
   ]);
 
   const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function sendMessage(text: string) {
+  async function sendMessage(text: string) {
     const question = text.trim();
 
-    if (!question) return;
+    if (!question || loading) return;
+
+    if (question.length > 2000) {
+      setMessages((previous) => [
+        ...previous,
+        {
+          id: Date.now(),
+          role: "assistant",
+          text: "Please keep your question under 2000 characters.",
+        },
+      ]);
+      return;
+    }
 
     const userMessage: Message = {
       id: Date.now(),
@@ -81,19 +58,43 @@ export default function ChatbotPage() {
       text: question,
     };
 
-    const assistantMessage: Message = {
-      id: Date.now() + 1,
-      role: "assistant",
-      text: getAnswer(question),
-    };
-
-    setMessages((previous) => [
-      ...previous,
-      userMessage,
-      assistantMessage,
-    ]);
-
+    setMessages((previous) => [...previous, userMessage]);
     setInput("");
+    setLoading(true);
+
+    try {
+      const result = await apiRequest<ChatResponse>("/api/chatbot", {
+        method: "POST",
+        body: JSON.stringify({ message: question }),
+      });
+
+      if (!result.success || !result.answer) {
+        throw new Error(result.message || "The assistant could not answer.");
+      }
+
+      setMessages((previous) => [
+        ...previous,
+        {
+          id: Date.now(),
+          role: "assistant",
+          text: result.answer!,
+        },
+      ]);
+    } catch (error) {
+      setMessages((previous) => [
+        ...previous,
+        {
+          id: Date.now(),
+          role: "assistant",
+          text:
+            error instanceof Error
+              ? error.message
+              : "Unable to contact the AI assistant. Please try again.",
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -122,11 +123,11 @@ export default function ChatbotPage() {
             BloodLink Support
           </p>
           <h1 className="mt-3 text-3xl font-extrabold md:text-4xl">
-            Blood Donation Assistant
+            Blood Donation AI Assistant
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-red-100 md:text-base">
-            Ask questions and learn general information about blood donation,
-            donor preparation, eligibility, and recovery.
+            Get AI-powered general information about blood donation,
+            preparation, eligibility, blood groups, and recovery.
           </p>
         </div>
       </section>
@@ -137,15 +138,17 @@ export default function ChatbotPage() {
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-2xl text-red-700">
               ♥
             </div>
+
             <div>
-              <h2 className="font-bold">BloodLink Assistant</h2>
+              <h2 className="font-bold">BloodLink AI Assistant</h2>
               <p className="mt-1 text-xs text-green-700">
                 <span className="mr-1">●</span>
-                General information support
+                Gemini AI powered support
               </p>
             </div>
-            <div className="ml-auto rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">
-              Demo
+
+            <div className="ml-auto rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">
+              AI Assistant
             </div>
           </div>
 
@@ -158,7 +161,7 @@ export default function ChatbotPage() {
                 }`}
               >
                 <div
-                  className={`max-w-[85%] rounded-2xl px-5 py-4 text-sm leading-7 ${
+                  className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-5 py-4 text-sm leading-7 ${
                     message.role === "user"
                       ? "rounded-br-sm bg-[#991b1b] text-white"
                       : "rounded-bl-sm border border-gray-200 bg-white text-gray-700 shadow-sm"
@@ -168,6 +171,14 @@ export default function ChatbotPage() {
                 </div>
               </div>
             ))}
+
+            {loading && (
+              <div className="flex justify-start">
+                <div className="rounded-2xl rounded-bl-sm border border-gray-200 bg-white px-5 py-4 text-sm text-gray-500 shadow-sm">
+                  Gemini is thinking...
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="border-t border-gray-100 bg-white p-5 md:p-6">
@@ -180,8 +191,9 @@ export default function ChatbotPage() {
                 <button
                   key={suggestion}
                   type="button"
-                  onClick={() => sendMessage(suggestion)}
-                  className="rounded-full border border-gray-200 px-4 py-2 text-xs font-medium text-gray-600 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                  disabled={loading}
+                  onClick={() => void sendMessage(suggestion)}
+                  className="rounded-full border border-gray-200 px-4 py-2 text-xs font-medium text-gray-600 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {suggestion}
                 </button>
@@ -191,23 +203,25 @@ export default function ChatbotPage() {
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                sendMessage(input);
+                void sendMessage(input);
               }}
               className="flex gap-3"
             >
               <input
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
+                maxLength={2000}
+                disabled={loading}
                 placeholder="Ask a blood donation question..."
-                className="min-w-0 flex-1 rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-red-600 focus:ring-2 focus:ring-red-100"
+                className="min-w-0 flex-1 rounded-xl border border-gray-300 px-4 py-3 text-sm outline-none transition focus:border-red-600 focus:ring-2 focus:ring-red-100 disabled:bg-gray-100"
               />
 
               <button
                 type="submit"
-                disabled={!input.trim()}
+                disabled={!input.trim() || loading}
                 className="rounded-xl bg-[#991b1b] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#7f1d1d] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Send
+                {loading ? "Sending..." : "Send"}
               </button>
             </form>
           </div>
@@ -221,18 +235,19 @@ export default function ChatbotPage() {
                 Important Medical Disclaimer
               </h3>
               <p className="mt-2 text-sm leading-6 text-amber-800">
-                This assistant provides general educational information only.
-                It does not provide medical diagnoses, treatment, or personal
-                eligibility decisions. Always consult a qualified healthcare
-                professional or authorized blood donation center for medical
-                advice.
+                This AI assistant provides general educational information
+                only. It does not provide medical diagnoses, treatment, or
+                personal eligibility decisions. Always consult a qualified
+                healthcare professional or authorized blood donation center
+                for medical advice.
               </p>
             </div>
           </div>
         </div>
 
         <p className="mt-5 text-center text-xs text-gray-400">
-          BloodLink Assistant · Demo response system · Not a substitute for professional medical advice
+          BloodLink AI Assistant · Powered by Gemini · Not a substitute for
+          professional medical advice
         </p>
       </section>
 
