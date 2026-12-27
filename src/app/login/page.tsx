@@ -4,6 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { apiRequest } from "@/lib/api";
+
+type ProfileResponse = {
+  success: boolean;
+  data: {
+    role?: string;
+  };
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -32,7 +40,24 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/dashboard");
+      const profileResult =
+        await apiRequest<ProfileResponse>("/api/users/me");
+
+      const role = profileResult.data?.role?.toLowerCase();
+
+      if (role === "admin") {
+        router.replace("/admin/dashboard");
+      } else if (role === "volunteer") {
+        router.replace("/volunteer/dashboard");
+      } else if (role === "donor") {
+        router.replace("/dashboard");
+      } else {
+        setMessage(
+          "Your account role could not be identified. Please contact the administrator."
+        );
+        return;
+      }
+
       router.refresh();
     } catch (error) {
       setMessage(
