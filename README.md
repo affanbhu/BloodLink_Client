@@ -22,8 +22,8 @@ https://github.com/affanbhu/BloodLink_Client
 - Admin dashboard with statistics
 - Admin user management and account status controls
 - Volunteer dashboard
-- Funding page interface
-- Blood donation information chatbot
+- SSLCOMMERZ funding contributions and payment integration
+- Gemini-powered AI blood donation chatbot
 - Responsive user interface
 
 ## Technologies and NPM Packages
